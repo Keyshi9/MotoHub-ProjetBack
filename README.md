@@ -292,13 +292,51 @@ Hors périmètre v1.0 : interface web pour le personnel, application mobile, not
 
 ## Installation et utilisation
 
-> Section à compléter au fil des sprints (Sprint 2 pour la base de données et la configuration, Sprint 5 pour la version finale). Rien n'est figé tant que le code n'est pas écrit.
+> Section complétée au fil des sprints (version finale au Sprint 5).
 
-- [ ] Prérequis (versions de Node.js et de MySQL)
-- [ ] Installation des dépendances
-- [ ] Création et préparation de la base MySQL (script SQL ou instructions)
-- [ ] Variables d'environnement à définir (connexion MySQL, secret JWT, port, etc.)
-- [ ] Démarrage de l'API
+**Prérequis** : Node.js 20 ou plus (testé avec 24) et MySQL 8.0.16 ou plus (les contraintes `CHECK` du MLD en ont besoin).
+
+**1. Installer les dépendances**
+
+```bash
+npm install
+```
+
+**2. Créer la base MySQL** (le script supprime puis recrée la base `motohub`)
+
+```bash
+mysql -u root -p < docs/mld/mld-motohub.sql
+```
+
+**3. Configurer l'environnement** : copier `.env.example` en `.env` et renseigner les valeurs.
+
+| Variable | Rôle | Défaut |
+|---|---|---|
+| `PORT` | Port HTTP de l'API | `3000` |
+| `DB_HOST`, `DB_PORT` | Serveur MySQL | `localhost`, `3306` |
+| `DB_USER`, `DB_PASSWORD` | Compte MySQL | — (`DB_USER` obligatoire) |
+| `DB_NAME` | Nom de la base | — (obligatoire : `motohub`) |
+| `JWT_SECRET` | Secret de signature des JWT | — (obligatoire) |
+| `JWT_EXPIRES_IN` | Durée de validité du JWT | `1h` |
+| `BCRYPT_SALT_ROUNDS` | Coût du hachage des mots de passe | `10` |
+
+**4. Démarrer l'API**
+
+```bash
+npm start        # ou : npm run dev (redémarrage automatique à chaque modification)
+```
+
+**5. Vérifier** : `GET http://localhost:3000/api/health` doit répondre `{"status":"ok","database":"up"}`.
+
+**Endpoints déjà disponibles**
+
+| Méthode | Route | Corps JSON | Réponses |
+|---|---|---|---|
+| POST | `/api/auth/register` | `{ nom, email, motDePasse }` | 201 utilisateur créé · 400 validation · 409 e-mail déjà utilisé |
+| POST | `/api/auth/login` | `{ email, motDePasse }` | 200 `{ token, utilisateur }` · 400 validation · 401 identifiants incorrects |
+
+Reste à faire :
+
 - [ ] Utilisation de la collection Postman (environnement, variables)
-- [ ] Exemples de requêtes et de réponses (succès et erreurs)
-- [ ] Versions exactes des dépendances
+- [ ] Exemples de requêtes et de réponses (succès et erreurs) pour toutes les routes
+- [ ] Versions exactes des dépendances (voir `package.json` en attendant)
