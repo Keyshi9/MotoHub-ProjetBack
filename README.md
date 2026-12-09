@@ -149,7 +149,7 @@ Les clés étrangères et contraintes d'intégrité sont définies dans MySQL po
 | Domaine | Méthode | Route | Usage | Protection |
 |---|---|---|---|---|
 | Auth | POST | `/api/auth/login` | Authentifier et retourner un JWT | Publique |
-| Auth | POST | `/api/auth/register` | Créer un utilisateur | Protégée ou restreinte (décision finale à prendre) |
+| Auth | POST | `/api/auth/register` | Créer un utilisateur | JWT + rôle admin (décision prise) |
 | Clients | GET | `/api/clients` | Lister les clients | JWT |
 | Clients | GET | `/api/clients/:id` | Consulter un client | JWT |
 | Clients | POST | `/api/clients` | Créer un client | JWT |
@@ -286,9 +286,9 @@ Hors périmètre v1.0 : interface web pour le personnel, application mobile, not
 - **Échéance du MLD** : les consignes fixent le MLD à la **semaine 3**, alors que le planning du cahier des charges le place dans le Sprint 5 (semaine 8).
 - **Échéance de la release v1.0** : les consignes demandent la release à la **semaine 7**, alors que le planning du cahier des charges prévoit la stabilisation et la remise en semaine 8 (Sprint 5).
 - **Gestion des utilisateurs (EF-03)** : aucun endpoint de gestion des comptes (hors login/register) n'apparaît dans la vue d'ensemble ; à définir.
-- **`POST /api/auth/register`** : protection (publique, restreinte, réservée à un rôle) à décider.
+- **`POST /api/auth/register`** : réservée aux administrateurs (le premier admin se crée avec `npm run creer-admin`).
 - **Documentation de l'API** : facultative dans les consignes, mais notée dans la grille (3 points) : à produire.
-- **Rôles, statuts et droits par rôle** : à figer dans la documentation de l'API.
+- **Rôles, statuts et droits par rôle** : rôles `admin`/`employe`, statuts et droits décrits dans la section « Authentification et droits » ; à faire valider.
 
 ## Installation et utilisation
 
@@ -326,17 +326,48 @@ mysql -u root -p < docs/mld/mld-motohub.sql
 npm start        # ou : npm run dev (redémarrage automatique à chaque modification)
 ```
 
-**5. Vérifier** : `GET http://localhost:3000/api/health` doit répondre `{"status":"ok","database":"up"}`.
+**5. Créer le premier administrateur** (`register` étant réservée aux admins, il faut un premier compte)
 
-**Endpoints déjà disponibles**
+```bash
+npm run creer-admin -- "Admin Garage" admin@motohub.local MotDePasse2026!
+```
 
-| Méthode | Route | Corps JSON | Réponses |
+**6. Vérifier** : `GET http://localhost:3000/api/health` doit répondre `{"status":"ok","database":"up"}`.
+
+### Authentification et droits
+
+1. `POST /api/auth/login` renvoie un jeton JWT (valable `JWT_EXPIRES_IN`).
+2. Toutes les autres routes (sauf `/api/health`) exigent l'en-tête `Authorization: Bearer <jeton>`.
+3. Droits par rôle (centralisés dans `src/config/droits.js`, choix à valider avec l'enseignant) :
+
+| Opération | `employe` | `admin` |
+|---|:---:|:---:|
+| Lire (`GET`) et créer (`POST`) | oui | oui |
+| Modifier (`PUT`) | oui | oui |
+| Supprimer (`DELETE`) | non (403) | oui |
+| Créer un compte (`POST /api/auth/register`) | non (403) | oui |
+
+### Endpoints disponibles
+
+Format d'erreur : `{ "status", "code", "message", "details"? }`. Les dates s'écrivent `AAAA-MM-JJ HH:mm[:ss]`. Un `PUT` remplace la ressource (mêmes champs qu'à la création).
+
+| Ressource | Routes | Filtres (`GET` liste) | Règles et erreurs principales |
 |---|---|---|---|
-| POST | `/api/auth/register` | `{ nom, email, motDePasse }` | 201 utilisateur créé · 400 validation · 409 e-mail déjà utilisé |
-| POST | `/api/auth/login` | `{ email, motDePasse }` | 200 `{ token, utilisateur }` · 400 validation · 401 identifiants incorrects |
+| Auth | `POST /api/auth/login`, `POST /api/auth/register` (admin) | — | 401 identifiants incorrects · 409 e-mail déjà utilisé (RB-01) · corps register : `{ nom, email, motDePasse, role? }` |
+| Clients | `GET/POST /api/clients`, `GET/PUT/DELETE /api/clients/:id` | `q`, `email`, `telephone` | nom et prénom obligatoires · 409 à la suppression si le client a des motos ou rendez-vous (RB-13) |
+| Motos | `GET/POST /api/motos`, `GET/PUT/DELETE /api/motos/:id` | `q`, `marque`, `modele`, `immatriculation`, `annee`, `client_id` | 404 client inexistant (RB-03/05) · 409 immatriculation ou châssis en double (RB-04) · 400 kilométrage négatif (RB-11) · 409 suppression ou changement de propriétaire si la moto a des rendez-vous |
+| Rendez-vous | `GET/POST /api/rendez-vous`, `GET/PUT/DELETE /api/rendez-vous/:id` | `statut`, `client_id`, `moto_id`, `date` | 404 client ou moto inexistant (RB-06) · 400 le client n'est pas le propriétaire de la moto (RB-07) · 400 date invalide (RB-08) · 409 la moto a déjà un rendez-vous à cette date (RB-08) · statuts : `planifie`, `confirme`, `realise`, `annule` (RB-09) |
+
+Pas encore implémenté : Interventions.
+
+### Tests avec Postman
+
+1. Importer `postman/motohub.postman_collection.json` et `postman/motohub.postman_environment.json`.
+2. Sélectionner l'environnement « MotoHub - local » et vérifier `adminEmail` / `adminPassword` (le compte créé à l'étape 5).
+3. Lancer la collection avec le **Runner**, dans l'ordre : le jeton et les identifiants créés (`clientId`, `motoId`) sont mémorisés automatiquement.
 
 Reste à faire :
 
-- [ ] Utilisation de la collection Postman (environnement, variables)
+- [ ] Collection Postman pour les rendez-vous et les interventions
 - [ ] Exemples de requêtes et de réponses (succès et erreurs) pour toutes les routes
 - [ ] Versions exactes des dépendances (voir `package.json` en attendant)

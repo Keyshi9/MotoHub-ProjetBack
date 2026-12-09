@@ -3,10 +3,17 @@
  * @project MotoHub — API REST de gestion d'un garage moto
  * @author  Sellé Sow
  * @brief   Point d'entrée des routes : monte chaque ressource sous /api.
+ *
+ * Publiques : GET /health et POST /auth/login.
+ * Tout le reste exige un JWT valide (RB-12) ; les droits par rôle sont posés route par route.
  */
 const { Router } = require('express');
 const { verifierConnexion } = require('../config/database');
+const { authenticate } = require('../middlewares/authenticate');
 const authRoutes = require('./auth.routes');
+const clientRoutes = require('./client.routes');
+const motoRoutes = require('./moto.routes');
+const rendezVousRoutes = require('./rendezVous.routes');
 
 const router = Router();
 
@@ -16,6 +23,9 @@ router.get('/health', async (req, res) => {
   res.status(200).json({ status: 'ok', database: 'up' });
 });
 
-router.use('/auth', authRoutes);
+router.use('/auth', authRoutes); // login publique ; register protégée dans auth.routes.js
+router.use('/clients', authenticate, clientRoutes);
+router.use('/motos', authenticate, motoRoutes);
+router.use('/rendez-vous', authenticate, rendezVousRoutes);
 
 module.exports = router;

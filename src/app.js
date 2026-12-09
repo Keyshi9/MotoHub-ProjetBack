@@ -8,6 +8,7 @@
  */
 const express = require('express');
 const routes = require('./routes');
+const notFound = require('./middlewares/notFound');
 const errorHandler = require('./middlewares/errorHandler');
 
 const app = express();
@@ -17,6 +18,7 @@ app.use(express.json());     // lit les corps JSON → req.body
 
 app.use('/api', routes);
 
+app.use(notFound);           // aucune route ne correspond → 404 JSON
 app.use(errorHandler);       // doit toujours être déclaré en dernier
 
 module.exports = app;

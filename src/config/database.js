@@ -21,6 +21,8 @@ const pool = mysql.createPool({
   waitForConnections: true,
   connectionLimit: 10,
   charset: 'utf8mb4',
+  // Dates renvoyées telles quelles par MySQL (« AAAA-MM-JJ HH:mm:ss »), sans conversion de fuseau.
+  dateStrings: true,
 });
 
 /**
