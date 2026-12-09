@@ -15,14 +15,14 @@ const utilisateurRepository = require('../repositories/utilisateur.repository');
  * @returns {Promise<object>} L'utilisateur créé (sans hash)
  * @throws {AppError} 409 EMAIL_ALREADY_USED si l'e-mail est déjà pris (RB-01)
  */
-async function inscrire({ nom, email, motDePasse }) {
+async function inscrire({ nom, email, motDePasse, role = 'employe' }) {
   if (await utilisateurRepository.trouverParEmail(email)) {
     throw new AppError(409, 'EMAIL_ALREADY_USED', 'Cet e-mail est déjà utilisé.');
   }
 
   const motDePasseHash = await hacher(motDePasse); // RB-02 : jamais de clair en base
   try {
-    return await utilisateurRepository.creer({ nom, email, motDePasseHash, role: 'employe' });
+    return await utilisateurRepository.creer({ nom, email, motDePasseHash, role });
   } catch (err) {
     // Deux inscriptions simultanées : la contrainte UNIQUE de MySQL tranche.
     if (err.code === 'ER_DUP_ENTRY') {
