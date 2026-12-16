@@ -14,6 +14,8 @@ const authRoutes = require('./auth.routes');
 const clientRoutes = require('./client.routes');
 const motoRoutes = require('./moto.routes');
 const rendezVousRoutes = require('./rendezVous.routes');
+const interventionRoutes = require('./intervention.routes');
+const utilisateurRoutes = require('./utilisateur.routes');
 
 const router = Router();
 
@@ -27,5 +29,7 @@ router.use('/auth', authRoutes); // login publique ; register protégée dans au
 router.use('/clients', authenticate, clientRoutes);
 router.use('/motos', authenticate, motoRoutes);
 router.use('/rendez-vous', authenticate, rendezVousRoutes);
+router.use('/interventions', authenticate, interventionRoutes);
+router.use('/utilisateurs', authenticate, utilisateurRoutes);
 
 module.exports = router;

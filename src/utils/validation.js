@@ -95,6 +95,34 @@ function lireEntier(c, source, champ, { obligatoire = false, min = 0, max = 2147
   return nombre;
 }
 
+/**
+ * Lit un montant (nombre ou chaîne, 2 décimales maximum, jamais négatif : RB-11).
+ * Retourne un nombre, ou null si absent ou invalide.
+ */
+function lireMontant(c, source, champ, { obligatoire = false, max = 99999999.99 } = {}) {
+  const valeur = source[champ];
+  if (estVide(valeur)) {
+    if (obligatoire) c.erreur(champ, 'Champ obligatoire.');
+    return null;
+  }
+  const texte = typeof valeur === 'string' ? valeur.trim() : valeur;
+  const valide = (typeof texte === 'number' && Number.isFinite(texte)) || (typeof texte === 'string' && /^-?\d+(\.\d+)?$/.test(texte));
+  if (!valide) {
+    c.erreur(champ, 'Doit être un montant (nombre).');
+    return null;
+  }
+  const montant = Number(texte);
+  if (montant < 0) {
+    c.erreur(champ, 'Ne peut pas être négatif.');
+    return null;
+  }
+  if (montant > max || Math.round(montant * 100) / 100 !== montant) {
+    c.erreur(champ, `Montant invalide (2 décimales maximum, ${max} au plus).`);
+    return null;
+  }
+  return montant;
+}
+
 /** Lit une valeur parmi une liste autorisée (RB-09, RB-10). */
 function lireEnum(c, source, champ, valeursAutorisees, { defaut = null } = {}) {
   const valeur = source[champ];
@@ -163,6 +191,7 @@ module.exports = {
   lireTexte,
   lireEmail,
   lireEntier,
+  lireMontant,
   lireEnum,
   lireDateHeure,
   lireDate,

@@ -5,20 +5,24 @@
  * @brief   Accès aux données de la table `rendez_vous` (SQL uniquement, requêtes préparées).
  */
 const { pool } = require('../config/database');
-const { creerFiltre } = require('../utils/filtreSql');
+const { creerFiltre, contient } = require('../utils/filtreSql');
 
 const COLONNES = 'id, date_heure, motif, statut, notes, moto_id, client_id, utilisateur_id';
 
 /**
- * @param {{statut?, client_id?, moto_id?, date?}} filtres Tous optionnels (EF-08) ; `date` = jour « AAAA-MM-JJ »
+ * @param {{q?, statut?, client_id?, moto_id?, date?, du?, au?}} filtres Tous optionnels (EF-08) ;
+ *        `date` = un jour « AAAA-MM-JJ », `du`/`au` = période (bornes incluses), `q` cherche dans le motif
  * @returns {Promise<object[]>} Rendez-vous triés par date
  */
-async function lister({ statut, client_id: clientId, moto_id: motoId, date } = {}) {
+async function lister({ q, statut, client_id: clientId, moto_id: motoId, date, du, au } = {}) {
   const filtre = creerFiltre();
+  if (q) filtre.ajouter('(motif LIKE ? OR notes LIKE ?)', contient(q), contient(q));
   if (statut) filtre.ajouter('statut = ?', statut);
   if (clientId !== null && clientId !== undefined) filtre.ajouter('client_id = ?', clientId);
   if (motoId !== null && motoId !== undefined) filtre.ajouter('moto_id = ?', motoId);
   if (date) filtre.ajouter('DATE(date_heure) = ?', date);
+  if (du) filtre.ajouter('DATE(date_heure) >= ?', du);
+  if (au) filtre.ajouter('DATE(date_heure) <= ?', au);
 
   const [lignes] = await pool.execute(
     `SELECT ${COLONNES} FROM rendez_vous ${filtre.where} ORDER BY date_heure, id`,
