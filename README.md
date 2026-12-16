@@ -170,6 +170,10 @@ Les clés étrangères et contraintes d'intégrité sont définies dans MySQL po
 | Interventions | POST | `/api/interventions` | Créer une intervention | JWT |
 | Interventions | PUT | `/api/interventions/:id` | Modifier une intervention | JWT + rôle |
 | Interventions | DELETE | `/api/interventions/:id` | Supprimer une intervention si autorisé | JWT + rôle |
+| Utilisateurs | GET | `/api/utilisateurs` | Lister les comptes (sans mot de passe) | JWT + rôle admin (décision prise) |
+| Utilisateurs | GET | `/api/utilisateurs/:id` | Consulter un compte | JWT + rôle admin |
+| Utilisateurs | PUT | `/api/utilisateurs/:id` | Modifier nom, e-mail, rôle ou mot de passe | JWT + rôle admin |
+| Utilisateurs | DELETE | `/api/utilisateurs/:id` | Supprimer un compte | JWT + rôle admin |
 
 Les statuts définitifs, les droits précis par rôle et les schémas JSON seront figés ici et dans la documentation de l'API.
 
@@ -285,7 +289,7 @@ Hors périmètre v1.0 : interface web pour le personnel, application mobile, not
 - **Projet individuel** : les consignes prévoient des groupes de 1 à 4 membres avec au moins une entité par membre ; MotoHub compte 5 entités pour 1 personne. L'ajustement est soumis à l'approbation de l'enseignant.
 - **Échéance du MLD** : les consignes fixent le MLD à la **semaine 3**, alors que le planning du cahier des charges le place dans le Sprint 5 (semaine 8).
 - **Échéance de la release v1.0** : les consignes demandent la release à la **semaine 7**, alors que le planning du cahier des charges prévoit la stabilisation et la remise en semaine 8 (Sprint 5).
-- **Gestion des utilisateurs (EF-03)** : aucun endpoint de gestion des comptes (hors login/register) n'apparaît dans la vue d'ensemble ; à définir.
+- **Gestion des utilisateurs (EF-03)** : absente de la vue d'ensemble du cahier des charges ; routes `/api/utilisateurs` ajoutées (consulter, modifier, supprimer, réservées aux admins). Choix à faire valider.
 - **`POST /api/auth/register`** : réservée aux administrateurs (le premier admin se crée avec `npm run creer-admin`).
 - **Documentation de l'API** : facultative dans les consignes, mais notée dans la grille (3 points) : à produire.
 - **Rôles, statuts et droits par rôle** : rôles `admin`/`employe`, statuts et droits décrits dans la section « Authentification et droits » ; à faire valider.
@@ -334,6 +338,19 @@ npm run creer-admin -- "Admin Garage" admin@motohub.local MotDePasse2026!
 
 **6. Vérifier** : `GET http://localhost:3000/api/health` doit répondre `{"status":"ok","database":"up"}`.
 
+**7. Données de démonstration (facultatif)** : `npm run donnees-demo` ajoute 4 clients, 4 motos, 5 rendez-vous, 4 interventions et un compte employé (`employe@motohub.local` / `Employe2026!`). Le script refuse de s'exécuter si la base contient déjà des clients.
+
+### Interface de démonstration
+
+Le cahier des charges ne demande pas d'interface graphique : MotoHub est une API. Une petite interface (HTML, CSS et JavaScript sans dépendance, dossier `public/`) permet toutefois de **voir toutes les fonctionnalités** sans Postman. Elle est servie par l'API : une fois `npm start` lancé, ouvrir **http://localhost:3000/** et se connecter.
+
+- Tableau de bord : compteurs, rendez-vous à traiter, interventions en cours, chiffre d'affaires.
+- Clients, Motos, Rendez-vous, Interventions : liste avec recherche et filtres, création, modification, suppression. Les erreurs de l'API (validation, règles métier, droits) s'affichent telles quelles, avec leur code.
+- Utilisateurs (admin) : liste des comptes, création, modification (rôle, mot de passe), suppression.
+- Les boutons suivent les droits : un employé ne voit ni « Supprimer » ni le menu « Utilisateurs » (l'API refuse de toute façon avec un 403).
+
+Cette interface n'est qu'un outil de démonstration : l'évaluation porte sur l'API.
+
 ### Authentification et droits
 
 1. `POST /api/auth/login` renvoie un jeton JWT (valable `JWT_EXPIRES_IN`).
@@ -346,6 +363,7 @@ npm run creer-admin -- "Admin Garage" admin@motohub.local MotDePasse2026!
 | Modifier (`PUT`) | oui | oui |
 | Supprimer (`DELETE`) | non (403) | oui |
 | Créer un compte (`POST /api/auth/register`) | non (403) | oui |
+| Consulter, modifier, supprimer des comptes (`/api/utilisateurs`) | non (403) | oui |
 
 ### Endpoints disponibles
 
@@ -356,18 +374,19 @@ Format d'erreur : `{ "status", "code", "message", "details"? }`. Les dates s'éc
 | Auth | `POST /api/auth/login`, `POST /api/auth/register` (admin) | — | 401 identifiants incorrects · 409 e-mail déjà utilisé (RB-01) · corps register : `{ nom, email, motDePasse, role? }` |
 | Clients | `GET/POST /api/clients`, `GET/PUT/DELETE /api/clients/:id` | `q`, `email`, `telephone` | nom et prénom obligatoires · 409 à la suppression si le client a des motos ou rendez-vous (RB-13) |
 | Motos | `GET/POST /api/motos`, `GET/PUT/DELETE /api/motos/:id` | `q`, `marque`, `modele`, `immatriculation`, `annee`, `client_id` | 404 client inexistant (RB-03/05) · 409 immatriculation ou châssis en double (RB-04) · 400 kilométrage négatif (RB-11) · 409 suppression ou changement de propriétaire si la moto a des rendez-vous |
-| Rendez-vous | `GET/POST /api/rendez-vous`, `GET/PUT/DELETE /api/rendez-vous/:id` | `statut`, `client_id`, `moto_id`, `date` | 404 client ou moto inexistant (RB-06) · 400 le client n'est pas le propriétaire de la moto (RB-07) · 400 date invalide (RB-08) · 409 la moto a déjà un rendez-vous à cette date (RB-08) · statuts : `planifie`, `confirme`, `realise`, `annule` (RB-09) |
+| Rendez-vous | `GET/POST /api/rendez-vous`, `GET/PUT/DELETE /api/rendez-vous/:id` | `q` (motif, notes), `statut`, `client_id`, `moto_id`, `date`, `du`, `au` | 404 client ou moto inexistant (RB-06) · 400 le client n'est pas le propriétaire de la moto (RB-07) · 400 date invalide (RB-08) · 409 la moto a déjà un rendez-vous à cette date (RB-08) · statuts : `planifie`, `confirme`, `realise`, `annule` (RB-09) |
+| Interventions | `GET/POST /api/interventions`, `GET/PUT/DELETE /api/interventions/:id` | `q` (description, notes), `statut`, `moto_id`, `client_id`, `rendez_vous_id`, `du`, `au` (date de début) | 404 moto ou rendez-vous inexistant (RB-10) · 400 le rendez-vous concerne une autre moto · 409 rendez-vous déjà lié à une intervention · 400 montant négatif ou à plus de 2 décimales (RB-11) · 400 date de fin avant la date de début · statuts : `ouverte`, `en_cours`, `terminee`, `annulee` (RB-10) · la suppression d'une moto est bloquée tant qu'elle a des interventions (RB-13) |
+| Utilisateurs (admin) | `GET /api/utilisateurs`, `GET/PUT/DELETE /api/utilisateurs/:id` | `q` (nom, e-mail), `role` | 404 compte inexistant · 409 e-mail déjà utilisé · 409 un admin ne peut ni supprimer son compte ni changer son propre rôle (il reste toujours un admin) · `PUT` : `{ nom, email, role?, motDePasse? }`, le mot de passe est haché (RB-02) et jamais renvoyé |
 
-Pas encore implémenté : Interventions.
+Supprimer un compte ne supprime pas les rendez-vous ni les interventions qu'il a créés : leur créateur devient `null`. Le rôle étant relu en base à chaque requête, un changement de rôle ou une suppression de compte s'applique immédiatement, même avec un jeton déjà émis.
 
 ### Tests avec Postman
 
 1. Importer `postman/motohub.postman_collection.json` et `postman/motohub.postman_environment.json`.
 2. Sélectionner l'environnement « MotoHub - local » et vérifier `adminEmail` / `adminPassword` (le compte créé à l'étape 5).
-3. Lancer la collection avec le **Runner**, dans l'ordre : le jeton et les identifiants créés (`clientId`, `motoId`) sont mémorisés automatiquement.
+3. Lancer la collection avec le **Runner**, dans l'ordre : le jeton et les identifiants créés (`clientId`, `motoId`, `rdvId`, `interventionId`…) sont mémorisés automatiquement. La collection couvre l'authentification et les droits, les Clients, Motos, Rendez-vous, Interventions et Utilisateurs, puis supprime ce qu'elle a créé.
 
 Reste à faire :
 
-- [ ] Collection Postman pour les rendez-vous et les interventions
 - [ ] Exemples de requêtes et de réponses (succès et erreurs) pour toutes les routes
 - [ ] Versions exactes des dépendances (voir `package.json` en attendant)

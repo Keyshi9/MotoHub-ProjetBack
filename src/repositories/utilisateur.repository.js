@@ -8,6 +8,7 @@
  * dans les services). Toutes les requêtes sont préparées (`?`).
  */
 const { pool } = require('../config/database');
+const { creerFiltre, contient } = require('../utils/filtreSql');
 
 /** Colonnes publiques : le hash du mot de passe n'en fait volontairement pas partie. */
 const COLONNES_PUBLIQUES = 'id, nom, email, role, date_creation';
@@ -49,4 +50,43 @@ async function creer({ nom, email, motDePasseHash, role }) {
   return trouverParId(resultat.insertId);
 }
 
-module.exports = { trouverParEmail, trouverParId, creer };
+/**
+ * @param {{q?: string, role?: string}} filtres Tous optionnels (EF-08)
+ * @returns {Promise<object[]>} Utilisateurs sans hash, triés par nom
+ */
+async function lister({ q, role } = {}) {
+  const filtre = creerFiltre();
+  if (q) filtre.ajouter('(nom LIKE ? OR email LIKE ?)', contient(q), contient(q));
+  if (role) filtre.ajouter('role = ?', role);
+
+  const [lignes] = await pool.execute(
+    `SELECT ${COLONNES_PUBLIQUES} FROM utilisateur ${filtre.where} ORDER BY nom, id`,
+    filtre.params
+  );
+  return lignes;
+}
+
+/**
+ * Modifie un compte. Le hash n'est touché que s'il est fourni.
+ * @param {number} id
+ * @param {{nom: string, email: string, role: string, motDePasseHash?: string|null}} donnees
+ * @returns {Promise<object>} L'utilisateur mis à jour (sans hash)
+ */
+async function modifier(id, { nom, email, role, motDePasseHash = null }) {
+  if (motDePasseHash) {
+    await pool.execute(
+      'UPDATE utilisateur SET nom = ?, email = ?, role = ?, mot_de_passe_hash = ? WHERE id = ?',
+      [nom, email, role, motDePasseHash, id]
+    );
+  } else {
+    await pool.execute('UPDATE utilisateur SET nom = ?, email = ?, role = ? WHERE id = ?', [nom, email, role, id]);
+  }
+  return trouverParId(id);
+}
+
+/** Supprime un compte (les rendez-vous et interventions qu'il a créés restent, leur créateur passe à NULL). */
+async function supprimer(id) {
+  await pool.execute('DELETE FROM utilisateur WHERE id = ?', [id]);
+}
+
+module.exports = { trouverParEmail, trouverParId, lister, creer, modifier, supprimer };

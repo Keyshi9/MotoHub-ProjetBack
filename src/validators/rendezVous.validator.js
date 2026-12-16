@@ -30,14 +30,17 @@ function validerRendezVous(corps = {}) {
   return donnees;
 }
 
-/** Filtres de GET /api/rendez-vous : ?statut=&client_id=&moto_id=&date=AAAA-MM-JJ */
+/** Filtres de GET /api/rendez-vous : ?q=&statut=&client_id=&moto_id=&date=AAAA-MM-JJ&du=&au= (du/au : période) */
 function validerFiltresRendezVous(requete = {}) {
   const c = creerCollecteur();
   const filtres = {
+    q: lireTexte(c, requete, 'q', { max: 100 }),
     statut: lireEnum(c, requete, 'statut', STATUTS),
     client_id: lireEntier(c, requete, 'client_id', { min: 1 }),
     moto_id: lireEntier(c, requete, 'moto_id', { min: 1 }),
     date: lireDate(c, requete, 'date'),
+    du: lireDate(c, requete, 'du'),
+    au: lireDate(c, requete, 'au'),
   };
   c.lever();
   return filtres;

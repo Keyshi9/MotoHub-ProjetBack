@@ -12,6 +12,20 @@ const LONGUEUR_MIN_MOT_DE_PASSE = 8;
 const LONGUEUR_MAX_MOT_DE_PASSE = 72;
 
 /**
+ * Lit et contrôle un mot de passe en clair (longueur uniquement ; il sera haché par le service, RB-02).
+ * @returns {string|null} Le mot de passe, ou null s'il est absent (et non obligatoire) ou invalide
+ */
+function lireMotDePasse(c, corps, { obligatoire = true } = {}) {
+  const mdp = corps.motDePasse;
+  if (mdp === undefined && !obligatoire) return null;
+  if (typeof mdp !== 'string' || mdp.length < LONGUEUR_MIN_MOT_DE_PASSE || mdp.length > LONGUEUR_MAX_MOT_DE_PASSE) {
+    c.erreur('motDePasse', `Entre ${LONGUEUR_MIN_MOT_DE_PASSE} et ${LONGUEUR_MAX_MOT_DE_PASSE} caractères.`);
+    return null;
+  }
+  return mdp;
+}
+
+/**
  * @param {object} corps Corps JSON reçu (peut être undefined si aucun JSON envoyé)
  * @returns {{email: string, motDePasse: string}}
  */
@@ -36,13 +50,10 @@ function validerInscription(corps = {}) {
   const email = lireEmail(c, corps, 'email', { obligatoire: true });
   const role = lireEnum(c, corps, 'role', Object.values(ROLES), { defaut: ROLES.EMPLOYE });
 
-  const mdp = corps.motDePasse;
-  if (typeof mdp !== 'string' || mdp.length < LONGUEUR_MIN_MOT_DE_PASSE || mdp.length > LONGUEUR_MAX_MOT_DE_PASSE) {
-    c.erreur('motDePasse', `Entre ${LONGUEUR_MIN_MOT_DE_PASSE} et ${LONGUEUR_MAX_MOT_DE_PASSE} caractères.`);
-  }
+  const motDePasse = lireMotDePasse(c, corps);
 
   c.lever();
-  return { nom, email, motDePasse: mdp, role };
+  return { nom, email, motDePasse, role };
 }
 
-module.exports = { validerLogin, validerInscription };
+module.exports = { validerLogin, validerInscription, lireMotDePasse };

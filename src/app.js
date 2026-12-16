@@ -6,6 +6,7 @@
  *
  * Séparé de server.js pour pouvoir importer `app` dans des tests plus tard.
  */
+const path = require('node:path');
 const express = require('express');
 const routes = require('./routes');
 const notFound = require('./middlewares/notFound');
@@ -17,6 +18,9 @@ app.disable('x-powered-by'); // ne pas annoncer la techno utilisée
 app.use(express.json());     // lit les corps JSON → req.body
 
 app.use('/api', routes);
+
+// Interface de démonstration (HTML/CSS/JS) servie à la racine : http://localhost:3000/
+app.use(express.static(path.join(__dirname, '..', 'public')));
 
 app.use(notFound);           // aucune route ne correspond → 404 JSON
 app.use(errorHandler);       // doit toujours être déclaré en dernier
