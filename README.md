@@ -280,7 +280,7 @@ Livrables complémentaires du cahier des charges : README, collection Postman (a
 
 ## Évolutions futures
 
-Hors périmètre v1.0 : interface web pour le personnel, application mobile, notifications e-mail/SMS, pièces et stock, devis/factures/paiements, historique détaillé du véhicule, rapports et indicateurs, calendrier synchronisé, multi-garages et permissions avancées, documentation OpenAPI/Swagger, tests automatisés et CI/CD, déploiement cloud sécurisé, journal d'audit.
+Hors périmètre v1.0 : interface web complète pour le personnel (seule une petite interface de démonstration est fournie, voir « Interface de démonstration »), application mobile, notifications e-mail/SMS, pièces et stock, devis/factures/paiements, historique détaillé du véhicule, rapports et indicateurs, calendrier synchronisé, multi-garages et permissions avancées, documentation OpenAPI/Swagger, tests automatisés et CI/CD, déploiement cloud sécurisé, journal d'audit.
 
 ## Points d'attention
 
